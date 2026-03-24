@@ -1,0 +1,46 @@
+==========================================================================================
+  PhishGuard RAG Detection Results
+==========================================================================================
+  [+] SAFE    0.0%     1.3ms  https://www.google.com
+     R=0.00  F=0.00  B=0.00  P=0.00
+  >> Whitelisted Domain: This domain is in the trusted whitelist of known legitimate sites
+
+  [+] SAFE    0.0%     0.4ms  https://www.amazon.com
+     R=0.00  F=0.00  B=0.00  P=0.00
+  >> Whitelisted Domain: This domain is in the trusted whitelist of known legitimate sites
+
+  [+] SAFE    0.0%     0.3ms  https://github.com/user/repo
+     R=0.00  F=0.00  B=0.00  P=0.00
+  >> Whitelisted Domain: This domain is in the trusted whitelist of known legitimate sites
+
+  [+] SAFE    0.0%     0.2ms  https://www.linkedin.com/in/user
+     R=0.00  F=0.00  B=0.00  P=0.00
+  >> Whitelisted Domain: This domain is in the trusted whitelist of known legitimate sites
+
+  [!] PHISH  67.2%   176.9ms  http://paypal-verify-account.tk/login/secure
+     R=0.82  F=0.38  B=0.60  P=1.00
+  >> Brand Impersonation: URL mentions a known brand but the domain does not belong to that brand
+
+  [!] PHISH  58.2%    47.4ms  http://www.micros0ft-security-update.com/verify
+     R=0.76  F=0.28  B=0.79  P=0.50
+  >> Brand Impersonation: URL mentions a known brand but the domain does not belong to that brand
+
+  [!] PHISH  60.3%    45.3ms  http://192.168.1.100/paypal/login.php
+     R=0.81  F=0.21  B=0.60  P=0.90
+  >> Brand Impersonation: URL mentions a known brand but the domain does not belong to that brand
+
+  [!] PHISH  62.0%    46.6ms  http://apple-id-locked.ga/unlock
+     R=0.79  F=0.35  B=0.60  P=0.80
+  >> Brand Impersonation: URL mentions a known brand but the domain does not belong to that brand
+
+  [!] PHISH  64.6%    47.5ms  http://netflix-billing-update.xyz/payment
+     R=0.78  F=0.35  B=0.60  P=1.00
+  >> Brand Impersonation: URL mentions a known brand but the domain does not belong to that brand
+
+  [!] PHISH  67.6%    48.2ms  http://secure-amazon-billing-update.ml/payment
+     R=0.77  F=0.46  B=0.60  P=1.00
+  >> Brand Impersonation: URL mentions a known brand but the domain does not belong to that brand
+
+==========================================================================================
+  Accuracy: 10/10 (100%)
+==========================================================================================

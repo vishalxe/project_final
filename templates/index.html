@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard RAG — AI Phishing Detection</title>
+    <meta name="description" content="Real-time phishing URL detection powered by Retrieval-Augmented Generation AI">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ─── CSS RESET & VARIABLES ──────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --bg-glass: rgba(255, 255, 255, 0.04);
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --text-primary: #f0f4ff;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-orange: #f59e0b;
+            --gradient-hero: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #06b6d4 100%);
+            --gradient-safe: linear-gradient(135deg, #10b981, #06b6d4);
+            --gradient-danger: linear-gradient(135deg, #ef4444, #f59e0b);
+            --gradient-warn: linear-gradient(135deg, #f59e0b, #f97316);
+            --shadow-glow-blue: 0 0 40px rgba(59, 130, 246, 0.15);
+            --shadow-glow-red: 0 0 40px rgba(239, 68, 68, 0.15);
+            --shadow-glow-green: 0 0 40px rgba(16, 185, 129, 0.15);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* ─── ANIMATED BACKGROUND ────────────────────────────────── */
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(circle at 20% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 50% 80%, rgba(6, 182, 212, 0.05) 0%, transparent 50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .bg-grid::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        /* ─── LAYOUT ──────────────────────────────────────────────── */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 24px 80px;
+        }
+
+        /* ─── HEADER ──────────────────────────────────────────────── */
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .header .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border);
+            color: var(--accent-cyan);
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .badge .dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--accent-green);
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.4); }
+        }
+
+        .header h1 {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 800;
+            background: var(--gradient-hero);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.03em;
+            line-height: 1.2;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            margin-top: 12px;
+            max-width: 600px;
+            margin-inline: auto;
+        }
+
+        /* ─── SCANNER CARD ────────────────────────────────────────── */
+        .scanner-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            backdrop-filter: blur(20px);
+            box-shadow: var(--shadow-glow-blue);
+            margin-bottom: 32px;
+            transition: var(--transition);
+        }
+
+        .scanner-card:hover { border-color: var(--border-hover); }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 0;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 16px 20px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.3);
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        .input-group input::placeholder { color: var(--text-muted); }
+
+        .btn-scan {
+            padding: 16px 32px;
+            border-radius: var(--radius-sm);
+            border: none;
+            background: var(--gradient-hero);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-scan:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-scan:active { transform: translateY(0); }
+
+        .btn-scan:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ─── LOADING STATE ───────────────────────────────────────── */
+        .scanning-indicator {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            color: var(--accent-cyan);
+            font-weight: 500;
+        }
+
+        .scanning-indicator.active { display: flex; }
+
+        .scan-bars {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            height: 20px;
+        }
+
+        .scan-bars span {
+            display: block;
+            width: 4px;
+            height: 100%;
+            background: var(--accent-cyan);
+            border-radius: 2px;
+            animation: scan-bar 1s ease-in-out infinite;
+        }
+
+        .scan-bars span:nth-child(1) { animation-delay: 0s; }
+        .scan-bars span:nth-child(2) { animation-delay: 0.15s; }
+        .scan-bars span:nth-child(3) { animation-delay: 0.3s; }
+        .scan-bars span:nth-child(4) { animation-delay: 0.45s; }
+        .scan-bars span:nth-child(5) { animation-delay: 0.6s; }
+
+        @keyframes scan-bar {
+            0%, 100% { transform: scaleY(0.3); opacity: 0.4; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+
+        /* ─── RESULT PANEL ────────────────────────────────────────── */
+        .result-panel {
+            display: none;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .result-panel.active { display: block; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Verdict Banner */
+        .verdict-banner {
+            border-radius: var(--radius);
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .verdict-banner::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0.12;
+            border-radius: inherit;
+        }
+
+        .verdict-banner.safe {
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            box-shadow: var(--shadow-glow-green);
+        }
+        .verdict-banner.safe::before { background: var(--gradient-safe); }
+
+        .verdict-banner.danger {
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            box-shadow: var(--shadow-glow-red);
+        }
+        .verdict-banner.danger::before { background: var(--gradient-danger); }
+
+        .verdict-banner.warning {
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .verdict-banner.warning::before { background: var(--gradient-warn); }
+
+        .verdict-icon {
+            font-size: 2.5rem;
+            z-index: 1;
+        }
+
+        .verdict-text { z-index: 1; flex: 1; }
+
+        .verdict-text h2 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .verdict-text p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .verdict-score {
+            z-index: 1;
+            text-align: center;
+        }
+
+        .verdict-score .score-value {
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .verdict-score .score-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        /* ─── DETAILS GRID ────────────────────────────────────────── */
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 640px) {
+            .details-grid { grid-template-columns: 1fr; }
+        }
+
+        .detail-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 20px;
+            backdrop-filter: blur(12px);
+            transition: var(--transition);
+        }
+
+        .detail-card:hover { border-color: var(--border-hover); }
+
+        .detail-card h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        /* Score Bar */
+        .score-bar-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .score-bar-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            min-width: 80px;
+        }
+
+        .score-bar-track {
+            flex: 1;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.06);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .score-bar-value {
+            font-size: 0.85rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-primary);
+            min-width: 45px;
+            text-align: right;
+        }
+
+        /* ─── REASONS / RISK FACTORS ──────────────────────────────── */
+        .reasons-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 24px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px);
+        }
+
+        .reasons-card h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .reason-item {
+            display: flex;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .reason-item:last-child { border-bottom: none; }
+
+        .reason-severity {
+            width: 8px;
+            min-height: 8px;
+            border-radius: 50%;
+            margin-top: 6px;
+        }
+
+        .reason-severity.critical { background: var(--accent-red); }
+        .reason-severity.high { background: var(--accent-orange); }
+        .reason-severity.medium { background: #eab308; }
+        .reason-severity.low { background: var(--accent-green); }
+        .reason-severity.info { background: var(--accent-blue); }
+
+        .reason-content { flex: 1; }
+
+        .reason-signal {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 2px;
+        }
+
+        .reason-detail {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Risk factors pills */
+        .risk-factors {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .risk-pill {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--accent-orange);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        /* ─── META BAR ────────────────────────────────────────────── */
+        .meta-bar {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            flex-wrap: wrap;
+            padding: 16px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .meta-bar span { display: flex; align-items: center; gap: 5px; }
+
+        /* ─── FOOTER ──────────────────────────────────────────────── */
+        .footer {
+            text-align: center;
+            padding: 40px 0 20px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .footer a {
+            color: var(--accent-blue);
+            text-decoration: none;
+        }
+
+        /* ─── RETRIEVED PATTERNS ──────────────────────────────────── */
+        .patterns-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 24px;
+            margin-bottom: 24px;
+            backdrop-filter: blur(12px);
+        }
+
+        .patterns-card h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+
+        .pattern-item {
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: var(--radius-xs);
+            margin-bottom: 8px;
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .pattern-sim {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--accent-cyan);
+            white-space: nowrap;
+        }
+
+        /* ─── URL DISPLAY ─────────────────────────────────────────── */
+        .url-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            word-break: break-all;
+            padding: 8px 0;
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <div class="container">
+        <!-- HEADER -->
+        <header class="header">
+            <div class="badge"><span class="dot"></span> AI-Powered Detection</div>
+            <h1>🛡️ PhishGuard RAG</h1>
+            <p>Real-time phishing detection powered by Retrieval-Augmented Generation with threat intelligence knowledge base</p>
+        </header>
+
+        <!-- SCANNER -->
+        <div class="scanner-card" id="scannerCard">
+            <div class="input-group">
+                <input type="text" id="urlInput" placeholder="Enter URL to scan (e.g. https://example.com)" autocomplete="off" spellcheck="false">
+                <button class="btn-scan" id="scanBtn" onclick="scanURL()">Scan URL</button>
+            </div>
+            <div class="scanning-indicator" id="scanningIndicator">
+                <div class="scan-bars">
+                    <span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <span>Scanning threat intelligence...</span>
+            </div>
+        </div>
+
+        <!-- RESULT -->
+        <div class="result-panel" id="resultPanel">
+            <!-- Verdict Banner -->
+            <div class="verdict-banner" id="verdictBanner">
+                <div class="verdict-icon" id="verdictIcon"></div>
+                <div class="verdict-text">
+                    <h2 id="verdictTitle"></h2>
+                    <p id="verdictDesc"></p>
+                </div>
+                <div class="verdict-score">
+                    <div class="score-value" id="verdictScore"></div>
+                    <div class="score-label">Threat Score</div>
+                </div>
+            </div>
+
+            <div class="url-display" id="scannedUrl"></div>
+
+            <!-- Component Scores -->
+            <div class="details-grid">
+                <div class="detail-card">
+                    <h3>🧠 Component Scores</h3>
+                    <div id="componentScores"></div>
+                </div>
+                <div class="detail-card">
+                    <h3>📊 Detection Info</h3>
+                    <div id="detectionInfo"></div>
+                </div>
+            </div>
+
+            <!-- Reasons -->
+            <div class="reasons-card" id="reasonsCard" style="display:none">
+                <h3>🔍 Analysis Reasons</h3>
+                <div id="reasonsList"></div>
+                <div class="risk-factors" id="riskFactors"></div>
+            </div>
+
+            <!-- Retrieved Patterns -->
+            <div class="patterns-card" id="patternsCard" style="display:none">
+                <h3>📚 Matched Threat Intelligence</h3>
+                <div id="patternsList"></div>
+            </div>
+
+            <!-- Meta -->
+            <div class="meta-bar" id="metaBar"></div>
+        </div>
+
+        <footer class="footer">
+            <p>PhishGuard RAG &mdash; Retrieval-Augmented Generation for Phishing Detection</p>
+            <p style="margin-top:4px">Built with sentence-transformers &bull; ChromaDB &bull; Flask</p>
+        </footer>
+    </div>
+
+    <script>
+        const urlInput = document.getElementById('urlInput');
+        const scanBtn = document.getElementById('scanBtn');
+        const scanInd = document.getElementById('scanningIndicator');
+        const resultPanel = document.getElementById('resultPanel');
+
+        // Enter key
+        urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') scanURL(); });
+
+        async function scanURL() {
+            const url = urlInput.value.trim();
+            if (!url) { urlInput.focus(); return; }
+
+            // Show loading
+            scanBtn.disabled = true;
+            scanInd.classList.add('active');
+            resultPanel.classList.remove('active');
+
+            try {
+                const resp = await fetch('/api/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+
+                const data = await resp.json();
+                if (data.error) throw new Error(data.error);
+                renderResult(data);
+
+            } catch (err) {
+                alert('Scan failed: ' + err.message);
+            } finally {
+                scanBtn.disabled = false;
+                scanInd.classList.remove('active');
+            }
+        }
+
+        function renderResult(data) {
+            const isPhishing = data.is_phishing;
+            const score = data.final_score;
+            const exp = data.explanation || {};
+            const cs = data.component_scores || {};
+
+            // ── Verdict banner ──────────────────────────────────
+            const banner = document.getElementById('verdictBanner');
+            const icon = document.getElementById('verdictIcon');
+            const title = document.getElementById('verdictTitle');
+            const desc = document.getElementById('verdictDesc');
+            const scoreEl = document.getElementById('verdictScore');
+
+            banner.className = 'verdict-banner';
+
+            if (data.features && data.features.is_whitelisted) {
+                banner.classList.add('safe');
+                icon.textContent = '✅';
+                title.textContent = 'TRUSTED DOMAIN';
+                desc.textContent = 'This domain is in the verified whitelist.';
+                scoreEl.style.color = 'var(--accent-green)';
+            } else if (isPhishing) {
+                banner.classList.add(score > 0.7 ? 'danger' : 'warning');
+                icon.textContent = score > 0.7 ? '🚨' : '⚠️';
+                title.textContent = score > 0.7 ? 'PHISHING DETECTED' : 'SUSPICIOUS URL';
+                desc.textContent = exp.recommendation || 'Exercise caution with this URL.';
+                scoreEl.style.color = score > 0.7 ? 'var(--accent-red)' : 'var(--accent-orange)';
+            } else {
+                banner.classList.add('safe');
+                icon.textContent = '🟢';
+                title.textContent = 'SAFE';
+                desc.textContent = exp.recommendation || 'No phishing indicators detected.';
+                scoreEl.style.color = 'var(--accent-green)';
+            }
+
+            scoreEl.textContent = (score * 100).toFixed(1) + '%';
+            document.getElementById('scannedUrl').textContent = data.url;
+
+            // ── Component scores ────────────────────────────────
+            const csDiv = document.getElementById('componentScores');
+            csDiv.innerHTML = '';
+            const components = [
+                { label: 'Retrieval', key: 'retrieval', color: 'var(--accent-purple)' },
+                { label: 'Features',  key: 'feature',   color: 'var(--accent-blue)' },
+                { label: 'Brand',     key: 'brand',     color: 'var(--accent-orange)' },
+                { label: 'Pattern',   key: 'pattern',   color: 'var(--accent-cyan)' },
+            ];
+            components.forEach(c => {
+                const val = cs[c.key] || 0;
+                csDiv.innerHTML += `
+                    <div class="score-bar-container">
+                        <span class="score-bar-label">${c.label}</span>
+                        <div class="score-bar-track">
+                            <div class="score-bar-fill" style="width:${val*100}%;background:${c.color}"></div>
+                        </div>
+                        <span class="score-bar-value">${(val*100).toFixed(0)}%</span>
+                    </div>`;
+            });
+
+            // ── Detection info ──────────────────────────────────
+            const infoDiv = document.getElementById('detectionInfo');
+            infoDiv.innerHTML = `
+                <div class="score-bar-container">
+                    <span class="score-bar-label" style="min-width:100px">Confidence</span>
+                    <span class="score-bar-value">${(data.confidence*100).toFixed(1)}%</span>
+                </div>
+                <div class="score-bar-container">
+                    <span class="score-bar-label" style="min-width:100px">Latency</span>
+                    <span class="score-bar-value">${data.latency_ms}ms</span>
+                </div>
+                <div class="score-bar-container">
+                    <span class="score-bar-label" style="min-width:100px">Mode</span>
+                    <span class="score-bar-value" style="text-transform:capitalize">${data.detection_mode}</span>
+                </div>
+                <div class="score-bar-container">
+                    <span class="score-bar-label" style="min-width:100px">Threshold</span>
+                    <span class="score-bar-value">${(data.threshold*100).toFixed(0)}%</span>
+                </div>`;
+
+            // ── Reasons ─────────────────────────────────────────
+            const reasonsCard = document.getElementById('reasonsCard');
+            const reasonsList = document.getElementById('reasonsList');
+            const riskDiv = document.getElementById('riskFactors');
+            const reasons = exp.reasons || [];
+            const risks = exp.risk_factors || [];
+
+            if (reasons.length > 0 || risks.length > 0) {
+                reasonsCard.style.display = 'block';
+                reasonsList.innerHTML = reasons.map(r => `
+                    <div class="reason-item">
+                        <div class="reason-severity ${r.severity}"></div>
+                        <div class="reason-content">
+                            <div class="reason-signal">${r.signal}</div>
+                            <div class="reason-detail">${r.detail}</div>
+                        </div>
+                    </div>`).join('');
+
+                riskDiv.innerHTML = risks.map(r =>
+                    `<span class="risk-pill">⚠ ${r}</span>`
+                ).join('');
+            } else {
+                reasonsCard.style.display = 'none';
+            }
+
+            // ── Retrieved Patterns ──────────────────────────────
+            const patternsCard = document.getElementById('patternsCard');
+            const patternsList = document.getElementById('patternsList');
+            const patterns = data.retrieved_patterns || [];
+
+            if (patterns.length > 0) {
+                patternsCard.style.display = 'block';
+                patternsList.innerHTML = patterns.map(p => `
+                    <div class="pattern-item">
+                        <span>${p.text.length > 120 ? p.text.substring(0,120)+'...' : p.text}</span>
+                        <span class="pattern-sim">${(p.similarity*100).toFixed(0)}%</span>
+                    </div>`).join('');
+            } else {
+                patternsCard.style.display = 'none';
+            }
+
+            // ── Meta ────────────────────────────────────────────
+            document.getElementById('metaBar').innerHTML = `
+                <span>⏱ ${data.latency_ms}ms</span>
+                <span>📊 Score ${(score*100).toFixed(1)}%</span>
+                <span>🎯 ${data.detection_mode} mode</span>`;
+
+            // Show panel
+            resultPanel.classList.add('active');
+            resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    </script>
+</body>
+</html>

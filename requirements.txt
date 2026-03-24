@@ -1,0 +1,23 @@
+# PhishGuard RAG - Requirements
+# Core ML & Embeddings
+sentence-transformers>=2.2.0
+torch>=2.0.0
+transformers>=4.30.0
+
+# Vector Database
+chromadb>=0.4.0
+
+# Web Application
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# Data Processing
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# Utilities
+tqdm>=4.65.0
+requests>=2.31.0
+pyyaml>=6.0
+python-Levenshtein>=0.21.0
